@@ -1,0 +1,96 @@
+name: Build release bundle (web + signed APK + AAB)
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      # The ubuntu runner already ships the Android SDK (ANDROID_HOME). Do NOT use
+      # android-actions/setup-android: it tries to install the retired 'tools' package and fails.
+      - name: Accept Android SDK licences and install platform 36 (Google Play requires target SDK 36)
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+
+      - run: npm ci
+      - run: npm test
+        env: { CI: 'true' }
+      - run: npm run build
+        env:
+          VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+      - run: bash scripts/cap-sync.sh # copies dist/ into the app WITHOUT any previous APK
+      - name: Guard - the native voice plugin must be registered in the Android project
+        run: |
+          grep -q "capacitor-community-text-to-speech" android/capacitor.settings.gradle || { echo "::error::text-to-speech plugin missing from android/capacitor.settings.gradle (cap sync did not pick it up)"; exit 1; }
+          grep -q "capacitor-community-text-to-speech" android/app/capacitor.build.gradle || { echo "::error::text-to-speech plugin missing from android/app/capacitor.build.gradle"; exit 1; }
+          grep -q "com.getcapacitor.community.tts.TextToSpeechPlugin" android/app/src/main/assets/capacitor.plugins.json || { echo "::error::text-to-speech plugin not registered in capacitor.plugins.json"; exit 1; }
+
+      - name: Android unit tests (trip service logic, Firestore writer)
+        working-directory: android
+        run: ./gradlew --no-daemon testReleaseUnitTest
+
+      - name: Prepare signing key (required)
+        id: key
+        env:
+          KS_B64: ${{ secrets.BUSPULSE_KEYSTORE_B64 }}
+          KS_PW: ${{ secrets.BUSPULSE_STORE_PASSWORD }}
+        run: |
+          [ -n "$KS_B64" ] && [ -n "$KS_PW" ] || { echo "::error::Signing secrets missing (BUSPULSE_KEYSTORE_B64 or BUSPULSE_STORE_PASSWORD)"; exit 1; }
+          mkdir -p keystore
+          echo "$KS_B64" | base64 -d > keystore/release.jks
+          echo "pw=$KS_PW" >> "$GITHUB_OUTPUT"
+
+      - name: Build signed APK + AAB
+        working-directory: android
+        env:
+          BUSPULSE_KEYSTORE: ${{ github.workspace }}/keystore/release.jks
+          BUSPULSE_STORE_PASSWORD: ${{ steps.key.outputs.pw }}
+          BUSPULSE_KEY_PASSWORD: ${{ steps.key.outputs.pw }}
+          BUSPULSE_KEY_ALIAS: buspulse
+          BUSPULSE_VERSION_CODE: ${{ github.run_number }}
+        run: ./gradlew --no-daemon assembleRelease bundleRelease
+
+      - name: Put the APK where the web download button serves it, rebuild dist/
+        run: |
+          mkdir -p public/downloads release
+          cp android/app/build/outputs/apk/release/app-release.apk public/downloads/buspulse-coochbehar.apk
+          cp android/app/build/outputs/apk/release/app-release.apk release/buspulse-coochbehar.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab release/buspulse-coochbehar.aab
+          npm run build
+        env:
+          VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+
+      - name: Verify signatures, manifest, and that the web download serves this APK
+        run: |
+          export PATH="$(ls -d "$ANDROID_HOME"/build-tools/36.0.0):$PATH"
+          apksigner verify --verbose release/buspulse-coochbehar.apk
+          jarsigner -verify release/buspulse-coochbehar.aab | head -3
+          bash scripts/verify-apk-download.sh
+          (cd dist && zip -qr ../release/web-dist.zip .)
+          zip -qr buspulse-release-bundle.zip release dist README.md firestore.rules
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: buspulse-release-bundle
+          path: buspulse-release-bundle.zip

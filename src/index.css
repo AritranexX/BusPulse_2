@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+html, body, #root { min-height: 100%; }
+body {
+  @apply bg-cream text-ink-900 font-sans antialiased;
+  background-image: radial-gradient(circle at 1px 1px, rgba(15,118,110,.07) 1px, transparent 0);
+  background-size: 22px 22px;
+  /* Android 15+ draws the app edge to edge (target SDK 36). Capacitor 8 injects --safe-area-inset-* for older WebViews. */
+  padding-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+}
+
+@layer components {
+  .card { @apply rounded-2xl border border-ink-100 bg-white shadow-[0_1px_0_rgba(11,29,26,.04),0_8px_24px_-12px_rgba(11,29,26,.18)]; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition active:scale-[.98] disabled:opacity-50 disabled:pointer-events-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-route; }
+  .btn-primary { @apply btn bg-route text-white hover:bg-route-dark; }
+  .btn-signal { @apply btn bg-signal text-ink-900 hover:bg-amber-400; }
+  .btn-ghost { @apply btn border border-ink-300 bg-white text-ink-900 hover:bg-ink-100; }
+  .btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700; }
+  .field { @apply w-full rounded-xl border border-ink-300 bg-white px-3 py-3 text-base text-ink-900 placeholder:text-ink-300 focus:border-route focus:outline-none focus:ring-2 focus:ring-route/30; }
+  .label { @apply mb-1 block text-xs font-semibold uppercase tracking-wider text-ink-500; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+}
+
+/* vertical route strip */
+.strip-line { position: absolute; left: 15px; top: 0; bottom: 0; width: 4px; border-radius: 2px; background: repeating-linear-gradient(#a9bdb8 0 6px, transparent 6px 10px); }
+.strip-line-done { position: absolute; left: 15px; top: 0; width: 4px; border-radius: 2px; background: #0f766e; }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(245,158,11,.55); } 100% { box-shadow: 0 0 0 14px rgba(245,158,11,0); } }
+.bus-pulse { animation: pulse-ring 1.6s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) { .bus-pulse { animation: none; } }

@@ -1,0 +1,42 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;   // silent Anonymous sign-in done by the app
+    }
+
+    // ONE document per district holds every live/upcoming trip:
+    //   live_trips/coochbehar = { trips: { <tripId>: {...trip...}, ... }, updatedAt: <server time> }
+    // => a commuter search is 1 read, and Firestore pushes every change to open phones within ~0.3 s.
+    match /live_trips/{districtId} {
+      allow read: if true;                                   // commuters need no login
+      allow create, update: if signedIn()
+        && districtId.matches('^[a-z0-9_-]{1,40}$')
+        && request.resource.data.keys().hasOnly(['trips', 'updatedAt'])
+        && request.resource.data.trips is map
+        && request.resource.data.trips.size() <= 60;        // stays far below the 1 MiB document limit
+      allow delete: if false;
+    }
+
+    // Prototype verification layer: depot / syndicate allowlist. Create-once, never changed from the app.
+    match /gov_allowlist/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && (id.matches('^ETM-NB-[0-9]{4}$') || id.matches('^WB-RTO-[0-9]{2}-[0-9]{4}$'))
+        && request.resource.data.keys().hasOnly(['kind', 'source', 'createdAt'])
+        && request.resource.data.source in ['seed', 'prototype-quickadd'];
+      allow update, delete: if false;
+    }
+
+    // Device binding: doc id = SHA-256(name + govId + pin). Create-once, never overwritten.
+    match /conductor_bindings/{hash} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && hash.matches('^[0-9a-f]{64}$')
+        && request.resource.data.keys().hasOnly(['deviceToken', 'createdAt'])
+        && request.resource.data.deviceToken is string;
+      allow update, delete: if false;
+    }
+  }
+}

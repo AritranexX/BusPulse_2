@@ -1,0 +1,132 @@
+{
+  "meta": {
+    "district": "coochbehar",
+    "note": "Saved major bus stands for instant, offline commuter search only. Coordinates are approximate. Trip stops are never taken from this file: they come from Google Directions + Geocoding at trip setup.",
+    "roadCircuity": 1.22
+  },
+  "stops": [
+    {
+      "id": "cbe",
+      "name": "Cooch Behar Bus Stand",
+      "bn": "কোচবিহার বাস স্ট্যান্ড",
+      "lat": 26.3226,
+      "lon": 89.4467,
+      "aliases": [
+        "Coochbehar",
+        "Cooch Bihar",
+        "Koch Bihar",
+        "Cooch Behar NBSTC",
+        "Cooch Behar Bus Terminus",
+        "কুচবিহার"
+      ]
+    },
+    {
+      "id": "dinhata",
+      "name": "Dinhata Bus Stand",
+      "bn": "দিনহাটা বাস স্ট্যান্ড",
+      "lat": 26.1306,
+      "lon": 89.4686,
+      "aliases": [
+        "Dinhata",
+        "Dinhata Bus Stop"
+      ]
+    },
+    {
+      "id": "mathabhanga",
+      "name": "Mathabhanga Bus Stand",
+      "bn": "মাথাভাঙ্গা বাস স্ট্যান্ড",
+      "lat": 26.34,
+      "lon": 89.221,
+      "aliases": [
+        "Mathabhanga",
+        "Mathabhanga Bus Stop"
+      ]
+    },
+    {
+      "id": "haldibari",
+      "name": "Haldibari",
+      "bn": "হলদিবাড়ি",
+      "lat": 26.33,
+      "lon": 88.76,
+      "aliases": [
+        "Haldibari Bus Stand"
+      ]
+    },
+    {
+      "id": "mekhliganj",
+      "name": "Mekhliganj",
+      "bn": "মেখলিগঞ্জ",
+      "lat": 26.32,
+      "lon": 88.625,
+      "aliases": [
+        "Mekliganj",
+        "Mekhliganj Bus Stand"
+      ]
+    },
+    {
+      "id": "tufanganj",
+      "name": "Tufanganj Bus Stand",
+      "bn": "তুফানগঞ্জ বাস স্ট্যান্ড",
+      "lat": 26.32,
+      "lon": 89.67,
+      "aliases": [
+        "Tufanganj",
+        "Toofanganj"
+      ]
+    },
+    {
+      "id": "alipurduar",
+      "name": "Alipurduar Bus Stand",
+      "bn": "আলিপুরদুয়ার বাস স্ট্যান্ড",
+      "lat": 26.4919,
+      "lon": 89.5271,
+      "aliases": [
+        "Alipurduar",
+        "Alipurduar Junction"
+      ]
+    },
+    {
+      "id": "falakata",
+      "name": "Falakata",
+      "bn": "ফালাকাটা",
+      "lat": 26.525,
+      "lon": 89.2,
+      "aliases": [
+        "Falakata Bus Stand"
+      ]
+    },
+    {
+      "id": "dhupguri",
+      "name": "Dhupguri",
+      "bn": "ধূপগুড়ি",
+      "lat": 26.583,
+      "lon": 88.95,
+      "aliases": [
+        "Dhupguri Bus Stand"
+      ]
+    },
+    {
+      "id": "jalpaiguri",
+      "name": "Jalpaiguri Bus Stand",
+      "bn": "জলপাইগুড়ি বাস স্ট্যান্ড",
+      "lat": 26.5167,
+      "lon": 88.7333,
+      "aliases": [
+        "Jalpaiguri"
+      ]
+    },
+    {
+      "id": "siliguri",
+      "name": "Siliguri Tenzing Norgay Bus Terminus",
+      "bn": "শিলিগুড়ি তেনজিং নোরগে বাস টার্মিনাস",
+      "lat": 26.7271,
+      "lon": 88.3953,
+      "aliases": [
+        "Siliguri",
+        "Tenzing Norgay",
+        "Siliguri Bus Terminus",
+        "Siliguri Terminal"
+      ]
+    }
+  ]
+}
